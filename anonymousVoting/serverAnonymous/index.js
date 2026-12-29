@@ -39,6 +39,9 @@ const io = new Server(server, {
 // save auth qr requests
 const authRequests = new Map();
 
+// A JWZ answering this server's proof request is about 10 KB
+const MAX_TOKEN_SIZE = "100kb";
+
 const apiPath = {
   getAuthQr: "/api/get-auth-qr",
   handleVerification: "/api/verification-callback",
@@ -113,7 +116,28 @@ async function handleVerification(req, res) {
   );
 
   // get JWZ token params from the post request
-  const raw = await getRawBody(req);
+  let raw;
+  try {
+    raw = await getRawBody(req, {
+      length: req.headers["content-length"],
+      limit: MAX_TOKEN_SIZE,
+    });
+  } catch (error) {
+    console.log("handleVerification body error", sessionId, error.message);
+    io.sockets.emit(
+      sessionId,
+      socketMessage("handleVerification", STATUS.ERROR, error.message)
+    );
+
+    // the client is gone, so there is nobody to respond to
+    if (error.type === "request.aborted") return;
+
+    // close the connection instead of reading the rest of a rejected body
+    return res
+      .status(error.status ?? 500)
+      .set("Connection", "close")
+      .send(error.message);
+  }
   const tokenStr = raw.toString().trim();
 
   // The CredentialAtomicQuerySigValidator contract is used to verify any credential-related zk proof

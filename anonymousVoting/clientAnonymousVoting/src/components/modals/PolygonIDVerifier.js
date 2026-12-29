@@ -81,20 +81,27 @@ export function PolygonIDVerifier({
     if (socketEvents.length) {
       const currentSocketEvent = socketEvents[socketEvents.length - 1];
 
-      if (currentSocketEvent.fn === "handleVerification") {
+      // once verified, ignore late events from earlier uploads
+      if (
+        currentSocketEvent.fn === "handleVerification" &&
+        !verificationCheckComplete
+      ) {
         if (currentSocketEvent.status === "IN_PROGRESS") {
           setIsHandlingVerification(true);
+          setVerfificationMessage("");
         } else {
           setIsHandlingVerification(false);
-          setVerificationCheckComplete(true);
           if (currentSocketEvent.status === "DONE") {
+            setVerificationCheckComplete(true);
             setVerfificationMessage("✅ Verified proof");
             setTimeout(() => {
               reportVerificationResult(true);
             }, "2000");
             socket.close();
           } else {
-            setVerfificationMessage("❌ Error verifying VC");
+            setVerfificationMessage(
+              "❌ Error verifying VC. Scan the QR code to try again."
+            );
           }
         }
       }
