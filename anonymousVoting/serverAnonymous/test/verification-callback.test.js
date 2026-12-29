@@ -135,6 +135,6 @@ test("tells the session when its upload is interrupted", async () => {
   await sleep(100);
   assert.match(
     await poll(sid),
-    /"fn":"handleVerification","status":"ERROR","data":"request aborted"/
+    /42\["session",\{"fn":"handleVerification","status":"ERROR","data":"request aborted"\}\]/
   );
 });
